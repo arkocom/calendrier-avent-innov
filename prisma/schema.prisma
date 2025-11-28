@@ -1,0 +1,78 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Modèles utilisateurs (partagés avec l'application principale)
+model User {
+  id                String              @id @default(cuid())
+  name              String?
+  email             String              @unique
+  emailVerified     DateTime?
+  image             String?
+  password          String?
+  role              String              @default("USER")
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+  calendrierProgress CalendrierProgress[]
+  calendrierShares  CalendrierShare[]   @relation("SenderShares")
+  receivedShares    CalendrierShare[]   @relation("ReceiverShares")
+
+  @@map("users")
+}
+
+// Modèles calendrier de l'avent
+model CalendrierEphemeride {
+  id             String   @id @default(cuid())
+  day            Int
+  month          Int
+  saintName      String
+  saintNameShort String?
+  description    String   @default("")
+  tradition      String   @default("")
+  quote          String   @default("")
+  imageUrl       String   @default("")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([day, month])
+  @@index([day, month])
+  @@map("calendrier_ephemerides")
+}
+
+model CalendrierProgress {
+  id          String   @id @default(cuid())
+  userId      String
+  day         Int
+  month       Int
+  year        Int
+  unlockedAt  DateTime @default(now())
+  points      Int      @default(10)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, day, month, year])
+  @@index([userId, year])
+  @@map("calendrier_progress")
+}
+
+model CalendrierShare {
+  id         String   @id @default(cuid())
+  senderId   String
+  receiverId String
+  day        Int
+  month      Int
+  year       Int
+  message    String   @default("")
+  shareCode  String   @unique
+  createdAt  DateTime @default(now())
+  sender     User     @relation("SenderShares", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver   User     @relation("ReceiverShares", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  @@index([receiverId])
+  @@index([shareCode])
+  @@map("calendrier_shares")
+}
